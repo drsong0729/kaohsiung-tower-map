@@ -1,0 +1,16 @@
+<div id="app">
+<div id="map" role="application" aria-label="高雄大樓地圖，可拖曳、縮放、旋轉"></div>
+<header id="bar"><div class="tt"><h1>高雄大樓地圖</h1><p id="sub">左營、鼓山、三民的每一棟大樓</p><p class="cr">圖資：國土測繪中心、國土管理署、© OpenStreetMap</p></div>
+<button class="ic" id="bFind" aria-label="搜尋建案或地址"><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></svg></button></header>
+<div id="load"><p id="ldT">載入三區建案與成交資料</p><div class="t"><i id="ldB"></i></div></div>
+<div id="yr" hidden></div>
+<div id="tools" style="opacity:0"><div class="seg" id="sMode"><span class="th"></span><button aria-pressed="true" data-v="0">實際樓高</button><button aria-pressed="false" data-v="1">成交量</button></div><button class="pill" id="bPlan" aria-pressed="false">都市計畫</button><button class="ic" id="bPlay" aria-label="重播大樓生長過程"><svg viewBox="0 0 24 24"><path d="M5 12a7 7 0 1 0 2.2-5.1M5 4v4h4"/></svg></button></div>
+<div id="tip"></div>
+<aside id="panel" aria-label="建案資料"><div class="views">
+<section class="view on" id="vList"><div class="grab"><div class="tabs" role="tablist" id="tabs"><button role="tab" aria-selected="true" data-v="rank">成交排行</button><button role="tab" aria-selected="false" data-v="plan">都市計畫</button><button role="tab" aria-selected="false" data-v="info">資料說明</button><span class="ul"></span></div></div>
+<div class="scr" id="sList"></div></section>
+<section class="view" id="vDet"><div class="grab" id="dHead"></div><div class="scr" id="sDet"></div></section>
+</div></aside>
+<dialog id="find"><div class="sx"><h2>搜尋建案</h2><input id="q" type="search" autocomplete="off" placeholder="建案名稱、路名或門牌" aria-label="建案名稱、路名或門牌"><ul id="res"></ul></div></dialog>
+<dialog id="edit"></dialog>
+</div>
