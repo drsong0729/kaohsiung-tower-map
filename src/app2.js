@@ -73,7 +73,7 @@ function rank(){const box=$('#sList'),st=G.stat[S.reg=='all'?'高雄':RN()],w=S.
  $('#rc').innerHTML=`${S.reg=='all'?'全高雄列出前 100 名，涵蓋各行政區。':'列出內政部自 101 年起有登記成交的全部大樓與華廈。'}不計親友、員工等特殊交易；預售屋交屋時的重複登記已扣除。`}
 
 /* 都市計畫 */
-const DOC=[[['左營地區細部計畫','第四次通盤檢討（第一階段），115 年 2 月。範圍為縱貫鐵路以西、海軍區以東、北至楠梓區、南接鼓山區，計畫面積 542.52 公頃、計畫人口 8 萬人。','https://urbangis.kcg.gov.tw/UBA//web_upload/PlanFile/11170/11170_電子建檔_都市計畫書.pdf'],['凹子底地區細部計畫','第五次通盤檢討，113 年 9 月至 10 月公開展覽，涵蓋高鐵左營站與捷運紅線周邊。','https://urban-web.kcg.gov.tw/KDA/web_upload/KDA05/KDA0501/本次通盤檢討內容摘要20240912173902-7.pdf']],
+const DOC=[[['左營地區細部計畫','第四次通盤檢討（第一階段），115 年 2 月。範圍為縱貫鐵路以西、海軍區以東、北至楠梓區、南接鼓山區；依 109 年檢討資料，計畫面積 542.52 公頃、計畫人口 8 萬人。','https://urbangis.kcg.gov.tw/UBA//web_upload/PlanFile/11170/11170_電子建檔_都市計畫書.pdf'],['凹子底地區細部計畫','第五次通盤檢討，113 年 9 月至 10 月公開展覽，涵蓋高鐵左營站與捷運紅線周邊。','https://urban-web.kcg.gov.tw/KDA/web_upload/KDA05/KDA0501/本次通盤檢討內容摘要20240912173902-7.pdf']],
  [['凹子底地區細部計畫','第五次通盤檢討，113 年 9 月至 10 月公開展覽，公告地點含鼓山區公所。','https://urban-web.kcg.gov.tw/KDA/web_upload/KDA05/KDA0501/本次通盤檢討內容摘要20240912173902-7.pdf'],['原高雄市主要計畫','第三次通盤檢討，106 年 9 月 23 日發布，是各細部計畫的上位計畫。','https://urban-web.kcg.gov.tw/KDA/web_upload/KDA05/KDA0501/20180723174707-7.pdf']],
  [['灣子內、凹子底地區細部計畫','三民區分屬灣子內與凹子底等細部計畫；凹子底地區第五次通盤檢討於 113 年公開展覽，公告地點含三民區公所。','https://urban-web.kcg.gov.tw/KDA/web_upload/KDA05/KDA0501/20180723174707-7.pdf'],['原高雄市主要計畫','第三次通盤檢討，106 年 9 月 23 日發布，是各細部計畫的上位計畫。','https://urban-web.kcg.gov.tw/KDA/web_upload/KDA05/KDA0501/20180723174707-7.pdf']]];
 const KY=['road','res','com','sch','park','ind','pub','sq','agr','mkt','riv','util','tomb'];
