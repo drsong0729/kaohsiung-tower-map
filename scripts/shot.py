@@ -22,10 +22,10 @@ class Sess:
         s.port=serve(); s.p=sync_playwright().start(); s.b=s.p.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist','--no-sandbox'])
         s.c=s.b.new_context(viewport={'width':w,'height':h},device_scale_factor=dpr,is_mobile=mobile,has_touch=mobile,color_scheme='dark' if dark else 'light',reduced_motion='reduce' if rm else 'no-preference')
         s.g=s.c.new_page(); s.log=[]; s.g.on('console',lambda m:s.log.append(m.type+': '+m.text[:300])); s.g.on('pageerror',lambda e:s.log.append('PAGEERR '+str(e)[:600]))
-        s.g.route(re.compile(r'^https://'),route); s.t=time.time(); s.g.goto(f'http://127.0.0.1:{s.port}/index.html{hash}',wait_until='domcontentloaded')
+        s.g.route(re.compile(r'^https://'),route); s.g.route(re.compile(r'/index\.html$'),lambda r:r.fulfill(body=open(ROOT+'/index.html',encoding='utf-8').read().replace('\n}\n</script></body>','\n;window.__e=c=>eval(c)\n}\n</script></body>') ,content_type='text/html')); s.t=time.time(); s.g.goto(f'http://127.0.0.1:{s.port}/index.html{hash}',wait_until='domcontentloaded')
     def wait(s,ms): s.g.wait_for_timeout(ms)
     def shot(s,n,**k): s.g.screenshot(path=f'/home/claude/work/shots/{n}.jpg',type='jpeg',quality=82,**k)
-    def ev(s,js): return s.g.evaluate(js)
+    def ev(s,js): return s.g.evaluate('c=>window.__e(c)',js)
     def end(s):
         for l in s.log[:14]: print(l)
         s.b.close(); s.p.stop()

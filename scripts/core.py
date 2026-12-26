@@ -44,7 +44,7 @@ def zone_text(ids):
     for i in ids:
         for l in land.get(i,()):
             s=(l.get('使用分區或編定') or '').replace('都市：','').replace('其他:','').replace('其他：','').strip()
-            s=re.sub(r'[（(].*?[）)]','',s)
+            s=re.sub(r'[（(].*?[）)]','',s); s=re.sub(r'^非(\S+區) ; 非都市編定[：:]',r'\1',s); s=re.sub(r'[?，]','、',re.sub(r'[。．.，,、;；\s]+$','',s))
             if s and not re.search('道路|園道|鐵路|人行|綠地|^住$|^商$|^其他$|^工$|^農$',s): c[s]+=1
     return c.most_common(3)
 def base_floor(ids):

@@ -13,7 +13,8 @@ for f in sorted(glob.glob('/home/claude/work/raw/osm/*.txt')):
 print('osm',len(O))
 from shapely.geometry import Point
 from shapely import STRtree
-B=pickle.load(open('/home/claude/work/out/bld.pkl','rb')); F=pickle.load(open('/home/claude/work/out/foot.pkl','rb')); TB=STRtree(B)
+B=[g for k,g in pickle.load(open('/home/claude/work/out/unitsX.pkl','rb')) if k!='line']; F0=pickle.load(open('/home/claude/work/out/foot3.pkl','rb')); TB=STRtree(B)
+F={i:{'poly':[g for _,g in F0.get(i,{}).get('p',[])] or [Point(c['xy'])],'comp':F0.get(i,{}).get('js',[])} for i,c in C.items()}
 def comp(p):
     P=Point(p); best=None
     for j in TB.query(P.buffer(12)):

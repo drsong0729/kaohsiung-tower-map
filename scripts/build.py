@@ -1,9 +1,9 @@
 import sys,os; sys.path.insert(0,'/home/claude/work/scripts')
 from core import *
-C=pickle.load(open('/home/claude/work/out/coords.pkl','rb')); ON=pickle.load(open('/home/claude/work/out/osm_names.pkl','rb')); PO=pickle.load(open('/home/claude/work/out/police.pkl','rb')); SH=collections.defaultdict(int)
+C=pickle.load(open('/home/claude/work/out/coords.pkl','rb')); ON=pickle.load(open('/home/claude/work/out/osm_names.pkl','rb')); PO=pickle.load(open('/home/claude/work/out/police.pkl','rb')); SH=collections.defaultdict(int); F3=pickle.load(open('/home/claude/work/out/foot3.pkl','rb'))
 for s in pickle.load(open('/home/claude/work/out/shelter.pkl','rb')):
     if s.get('ad') and s.get('fl'): k=(s['d'],s['ad'][0],s['ad'][1]); SH[k]=max(SH[k],int(s['fl']))
-FIX={'美術1?院':'美術1号院','美術1號院':'美術1号院','鑫?':'鑫悅','鉑愛?':'鉑愛悦','鉑愛悅':'鉑愛悦','祥城祥城':'祥城','?閣':'龍騰丽閣','?讀時代':'悦讀時代'}
+FIX={'美術1?院':'美術1号院','美術1號院':'美術1号院','鑫?':'鑫悅','鉑愛?':'鉑愛悦','鉑愛悅':'鉑愛悦','祥城祥城':'祥城','?閣':'龍騰丽閣','?讀時代':'悦讀時代','?埕':'滙埕','?揚?光河':'銳揚悅光河','森?':'森悅','仰德?':'仰德喆','淞\uf6e2曜':'淞の曜','常?':'常悅','中山鉑?':'中山鉑悅','築?':'築悅','幸福居華?':'幸福居華廈'}
 seed={}
 for part in open('/home/claude/work/raw/seed.txt').read().split('\n'):
     if '::' in part:
@@ -21,7 +21,7 @@ for j,gi in bc2g.items(): g2bc[gi].append(j)
 raw_name={}
 for k,v in pn.items(): raw_name[k]=collections.Counter(re.sub(r'\s+',' ',x['name']).strip() for x in v).most_common(1)[0][0]
 def nice(n):
-    n=FIX.get(nn(n),n); n=FIX.get(n,n); n=re.sub(r'^\?揚','鋭揚',n); return re.sub(r'^["「『]|["」』]$','',n).strip()
+    n=FIX.get(nn(n),n); n=FIX.get(n,n); n=re.sub(r'^[?鋭]揚','銳揚',n); return re.sub(r'^["「『]|["」』]$','',n).strip()
 def tl(x):
     m=re.search(r'(\d+)[~～](\d+)號',x); return x if not m else x.replace(m[0],f"{m[1]}{'之' if int(m[2])<int(m[1]) else '至'}{m[2]}號")
 def dlabel(b): return tl(f"{b[1]}{b[2]}號" if not (len(b)>3 and b[3]) else f"{b[1]}{b[2]}之{b[3]}號")
@@ -100,6 +100,11 @@ def make_group(i,g):
     else: o['u']=su; o['us']='e'
     o['obs']=(x['obs'] if x else 0); o['f1']=x['f1'] if x else 0; o['U']=x['U'] if x else 0
     o['doors']=[[tl(f"{k[0]}{k[1]}{'之'+str(k[2]) if k[2] else ''}號"),v[0],v[1]] for k,v in sorted(x['doors'].items(),key=lambda z:(z[0][0],z[0][1]))][:60] if x else []
+    fr=F3.get(i); ob=(x['obs']+x['f1']) if x else 0; o['dn']=o['n1']=0
+    if fr and fr['units']>=max(4,.85*ob):       # 官方門牌（115 年）：戶數、一樓門牌、各棟每層戶數
+        o['dn']=fr['units']; o['n1']=fr['n1']
+        if o['us']!='o': o['u']=fr['units']; o['us']='d'
+        if fr['tw'] and sum(t[1] for t in fr['tw']): o['U']=sum(t[1] for t in fr['tw']); o['doors']=[[f"{t[0][0][0]}{t[0][0][1]}號"+(f"等 {t[3]} 個門牌" if t[3]>1 else ''),t[1],t[2]] for t in sorted(fr['tw'],key=lambda t:-t[4])][:40]; o['obs']=-1
     o['bd']=builder(bc[0]['起造人']) if bc else ''; o['pu']=(bc[0]['主要用途'] if bc else '')[:40]; o['lic']=bc[0]['建造執照'] if bc else ''
     finish(o,rs,ps,ids+[p['id'] for p in ps]); return o,tx(rs,ps,g['bases'])
 def make_pre(k,ps,bc):
@@ -115,7 +120,7 @@ def make_pre(k,ps,bc):
     o['U']=max((len(v) for v in fl.values()),default=0) if all(x['bd'] for x in ps) else 0; o['doors']=[]
     o['bd']=builder(bc[0]['起造人']) if bc else ''; o['pu']=(bc[0]['主要用途'] if bc else '')[:40]; o['lic']=bc[0]['建造執照'] if bc else ''; o['lots']=sorted({l for x in ps for l in x['lots']}|{l for b in bc for l in b['lots']})
     finish(o,[],ps,ids)
-    if not o['z'] and bc: o['z']=[bc[0]['使用分區'][:18]]
+    if not o['z'] and bc: o['z']=[x.strip() for x in re.split(r'[，,?？、;；。]',bc[0]['使用分區']) if x.strip()][:3]
     return o,tx([],ps,[])
 if __name__=='__main__':
     bcn=collections.defaultdict(list)

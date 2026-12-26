@@ -11,10 +11,19 @@ for s in sh:
 ST=collections.defaultdict(list)
 for (d,s,n),p in E.items(): ST[(d,s)].append((n,p))
 for (d,s,n),v in SH.items(): ST[(d,s)].append((n,(v[0][0],v[0][1])))
+DO,_v=pickle.load(open('/home/claude/work/out/doors.pkl','rb')); HD=collections.defaultdict(list)
+for k,v in DO.items(): HD[k[:3]].append((k,v))
 out={}; how=collections.Counter(); miss=[]
 for i,g in enumerate(G):
     if g['d'] not in D3: continue
-    pts=[]
+    pts=[]; tm=[]
+    for b in g['bases']:
+        for kk in dict.fromkeys((tuple(b[:3]),tuple(fix(b)[:3]))):
+            v=HD.get(kk)
+            if v: tm+=[(kk,(x[0],x[1])) for _,x in v]; break
+    if tm:
+        mx,my=st.median(a[0] for _,a in tm),st.median(a[1] for _,a in tm); ok=[(k,a) for k,a in tm if math.hypot(a[0]-mx,a[1]-my)<260] or tm
+        cx,cy=st.mean(a[0] for _,a in ok),st.mean(a[1] for _,a in ok); out[i]={'xy':(cx,cy),'ll':T_tm2ll(cx,cy),'pts':ok,'src':'門牌','drop':len(tm)-len(ok)}; how['官方門牌']+=1; continue
     for b in g['bases']:
         k=fix(b) if callable(fix) else b
         for kk in (b,k):

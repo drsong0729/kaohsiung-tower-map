@@ -1,0 +1,41 @@
+/* 學區與生活圈 */
+const badge=(k,e)=>`<i class="mk" data-k="${bk(k,e)}">${BK[k][0]}</i>`;
+const dm=m=>m<995?`${num(Math.max(10,Math.round(m/10)*10))} 公尺`:`${num(m/1000,1)} 公里`,wt=m=>Math.max(1,Math.round(m/80)),ct=s=>Math.max(1,Math.round(s/60));
+const lns=a=>{const o=[];for(const n of a){const l=o[o.length-1];if(l&&n==l[1]+1)l[1]=n;else o.push([n,n])}return o.map(([a,b])=>a==b?a:`${a}–${b}`).join('、')};
+const lifeNote=(k,i,a,sd)=>{const f=P.f[i];if(k=='e'||k=='j'){const s=sd[k].find(x=>x[0]==i)||[],t=[];if(s[1])t.push('自由學區');if(f[4])t.push(f[4]);if(s[2]<97)t.push('部分門牌');return t.join('，')}
+ if(k=='r')return[f[4],a[6]?a[6]+' 號出口':''].filter(Boolean).join('，');if(k=='l'||k=='m')return f[4];if(k=='f')return fn(i).split(' ')[1];return''};
+function life(d){const l=d.lf;if(!l)return'';const g=[['學區',['e','j']],['市場',['m','n']],['捷運、輕軌',['r','l']],['鐵路、高鐵、國道',['t','h','f']]],v=l.sd.v.map(([a,b])=>`${a} ${lns(b)} 鄰`).join('、');
+ return`<h2>學區與生活圈</h2><div class="lfh"><span>${v}</span><span>步行</span><span>開車</span></div>${l.sd.e.length+l.sd.j.length?'':'<p class="cap">這個門牌查不到里鄰，學區請向學校確認。</p>'}<ul class="lf">${g.flatMap(([,ks])=>ks.flatMap(k=>l.L.map((a,j)=>[a,j]).filter(x=>x[0][0]==k).map(([a,j])=>{const[,i,w,c,t]=a,nt=lifeNote(k,i,a,l.sd);return`<li><button data-rt="${j}" aria-pressed="${S.rt===j}">${badge(k,P.f[i][4])}<span class="t">${esc(k=='f'?fn(i).split(' ')[0]:fn(i))}${nt?`<small>${esc(nt)}</small>`:''}</span><span class="w">${k=='f'?'<small>—</small>':`${dm(w)}<small>${wt(w)} 分</small>`}</span><span class="w">${dm(c)}<small>${ct(t)} 分</small></span></button></li>`}))).join('')}</ul>
+ <p class="cap">點任一項，地圖會畫出路線${l.L.some(a=>'hf'.includes(a[0]))?'（高鐵與國道畫開車路線，其餘畫步行路線）':''}。學區依 115 學年度里鄰劃分，入學以學校公告為準。步行以每分鐘 80 公尺計；開車依路網與市區平均車速推估，不含塞車。國道以最近可以上國道的入口計算。</p>`}
+let rk=0;
+function route(j){const el=$$('#sDet [data-rt]');if(!ready||!cur||!cur.d.lf)return;const same=S.rt===j;S.rt=j==null||same?null:j;for(const b of el)b.setAttribute('aria-pressed',+b.dataset.rt===S.rt);const id=++rk;if(S.rt==null){map.getSource('rt').setData(FC([]));if(S.sz&&same)fill('plan');return}
+ const a=cur.d.lf.L[j],q=dec(a[5],1e-5),f=P.f[a[1]];if('ej'.includes(a[0]))fill(a[0]);map.getSource('rt').setData(FC([{type:'Feature',properties:{},geometry:{type:'LineString',coordinates:q}}]));
+ const c=PAL().rt,t0=performance.now(),D=RM?1:1100,s=t=>{if(id!==rk||!ready)return;const p=io(clamp((t-t0)/D,.001,1));map.setPaintProperty('rt','line-gradient',['step',['line-progress'],c,Math.min(.9999,p),'rgba(0,0,0,0)']);map.setPaintProperty('rtc','line-opacity',p*.9);if(p<1)requestAnimationFrame(s);else map.setPaintProperty('rt','line-gradient',['step',['line-progress'],c,1,c])};requestAnimationFrame(s);
+ if(!wide()&&snap!='half')snapTo('half');const X=[...q.map(p=>p[0]),cur.o.x,f[2]],Y=[...q.map(p=>p[1]),cur.o.y,f[3]],b=map.cameraForBounds([[Math.min(...X),Math.min(...Y)],[Math.max(...X),Math.max(...Y)]],{padding:wide()?90:46,bearing:map.getBearing()});if(b)map.easeTo({center:b.center,zoom:Math.min(16.2,b.zoom-.15),pitch:Math.min(map.getPitch(),50),duration:RM?0:1300})}
+/* 底色圖層 */
+function fill(v){if(S.id){if(v==='plan'){S.sz='';ringOn=true}else if(v){S.sz=v}else{S.sz='';ringOn=false}ring(byId.get(S.id))}else{S.pc=null;S.sc=null;S.sz=v=='e'||v=='j'?v:'';S.plan=v=='plan';S.off=!v}plan()}
+
+/* 學區頁 */
+function schoolV(){if(S.reg=='all'){S.reg=0;goReg()}const lv=S.lv,key=lv=='e'?'se':'sj',T=new Map;for(const o of C)if(o.d===S.reg)for(const i of o[key]||[]){let t=T.get(i);if(!t)T.set(i,t={i,n:0,c:0,a:0,w:0,L:[]});t.n++;const c=o.r[0]+o.p[0];t.c+=c;if(o.v[0]&&o.r[0]){t.a+=o.v[0]*o.r[0];t.w+=o.r[0]}t.L.push(o)}
+ const A=[...T.values()].sort((a,b)=>b.c-a.c),m=Math.max(1,...A.map(t=>t.c)),free=new Set(sf.filter(f=>f.properties.l==lv&&f.q.length>1).flatMap(f=>f.q));
+ $('#sList').innerHTML=`<div class="reg">${DN.map((d,i)=>btn('reg',i,d,S.reg)).join('')}</div><div class="opt"><div>${btn('lv','e','國小',lv)}${btn('lv','j','國中',lv)}</div></div>
+ <ul class="zn sch${S.sc!=null?' pick':''}">${A.map(t=>{const f=P.f[t.i],on=S.sc===t.i;return`<li><button data-sc="${t.i}" aria-pressed="${on}"><span class="sw" style="background:${sc(t.i)}"></span><span>${f[1]}${f[4]?tg(f[4]):''}</span><span class="ha">${t.w?`均 ${num(t.a/t.w,1)} 萬/坪`:''}</span><span class="n">${fmt(t.c)}<small>件</small></span><span class="br"><i style="width:${t.c/m*100}%;background:var(--foam)"></i></span></button>${on?`<ol class="sub"><li class="hd"><span></span><span>萬/坪</span><span>件</span></li>${t.L.sort((a,b)=>b.r[0]+b.p[0]-a.r[0]-a.p[0]||b.r[2]+b.p[2]-a.r[2]-a.p[2]).slice(0,S.sm).map(o=>`<li><button data-id="${o.i}"><span>${esc(nm(o))}<small>${[age(o),o.f?o.f+' 樓':''].filter(Boolean).join('，')}</small></span><span class="n">${o.v[0]?fmt(o.v[0],1):'—'}</span><span class="n">${o.r[0]+o.p[0]}</span></button></li>`).join('')}</ol>${t.n>S.sm?`<button class="more" id="scm">再看 ${Math.min(20,t.n-S.sm)} 個（共 ${t.n} 個建案）</button>`:''}`:''}</li>`}).join('')}</ul>
+ <p class="cap">點學校，地圖標出學區範圍並列出區內大樓。件數與均價為近一年，均價只計中古新成屋。斜紋是自由學區，同時列入各校。「總量管制」依設籍先後入學，額滿改分發；「空間充裕」設籍高雄市即可申請。</p>
+ <p class="cap">範圍依高雄市 115 學年度國民小學、國民中學學區劃分一覽表，以每個門牌的里鄰逐一對應繪製，入學以學校公告為準。</p>`}
+
+/* 主題 */
+let TH=null;try{TH=localStorage.getItem('kh-th')}catch{}
+const thIcon=()=>{const b=$('#bTh'),d=dark();b.classList.toggle('dk',d);b.setAttribute('aria-label',d?'切換成淺色':'切換成深色');b.title=d?'淺色':'深色'};
+function setTh(t){TH=t;document.documentElement.dataset.theme=t;try{localStorage.setItem('kh-th',t)}catch{}retheme()}
+function flipTh(){const t=dark()?'light':'dark',b=$('#bTh').getBoundingClientRect(),x=b.left+b.width/2,y=b.top+b.height/2;if(RM||!document.startViewTransition)return setTh(t);
+ const v=document.startViewTransition(async()=>{setTh(t);if(map&&ready)await Promise.race([new Promise(r=>map.once('render',()=>requestAnimationFrame(r))),new Promise(r=>setTimeout(r,260))])});v.ready.then(()=>{const r=Math.hypot(Math.max(x,innerWidth-x),Math.max(y,innerHeight-y));document.documentElement.animate({clipPath:[`circle(0 at ${x}px ${y}px)`,`circle(${r}px at ${x}px ${y}px)`]},{duration:620,easing:'cubic-bezier(.4,0,.2,1)',pseudoElement:'::view-transition-new(root)'})}).catch(()=>{})}
+
+/* 旋轉與俯仰 */
+function dial(){const el=$('#orb'),out=$('#ang');let on=0,mv=0,x0,y0,b0,p0,hid=0;const upd=()=>{const b=map.getBearing(),p=map.getPitch();el.style.setProperty('--b',-b+'deg');el.style.setProperty('--p',p+'deg')},say=()=>{out.innerHTML=`方位 <b class="n">${Math.round((map.getBearing()+360)%360)}°</b>　俯仰 <b class="n">${Math.round(map.getPitch())}°</b>`;out.classList.add('on');clearTimeout(hid);hid=setTimeout(()=>out.classList.remove('on'),1400)};
+ map.on('rotate',upd);map.on('pitch',upd);upd();for(const e of['rotate','pitch'])map.on(e,e2=>{if(e2.originalEvent||on)say()});
+ el.addEventListener('pointerdown',e=>{el.setPointerCapture(e.pointerId);on=1;mv=0;x0=e.clientX;y0=e.clientY;map.stop();b0=map.getBearing();p0=map.getPitch();el.classList.add('hot');e.preventDefault()});
+ el.addEventListener('pointermove',e=>{if(!on)return;const dx=e.clientX-x0,dy=e.clientY-y0;if(!mv&&Math.hypot(dx,dy)<4)return;mv=1;map.jumpTo({bearing:b0-dx*.75,pitch:clamp(p0-dy*.5,0,map.getMaxPitch())});say()});
+ const up=()=>{if(!on)return;on=0;el.classList.remove('hot');if(!mv)zero()};el.addEventListener('pointerup',up);el.addEventListener('pointercancel',()=>{on=0;el.classList.remove('hot')});
+ const zero=()=>{const b=Math.abs(map.getBearing())>1;map.easeTo({bearing:0,pitch:b?map.getPitch():map.getPitch()>8?0:54,duration:RM?0:700});setTimeout(say,RM?0:720)};
+ el.addEventListener('keydown',e=>{const k={ArrowLeft:[-15,0],ArrowRight:[15,0],ArrowUp:[0,6],ArrowDown:[0,-6]}[e.key];if(k){e.preventDefault();map.easeTo({bearing:map.getBearing()+k[0],pitch:clamp(map.getPitch()+k[1],0,map.getMaxPitch()),duration:RM?0:220});setTimeout(say,RM?0:240)}else if(e.key=='Enter'||e.key==' '){e.preventDefault();zero()}})}
+function hint(){let k=null;try{k=localStorage.getItem('kh-hint')}catch{}if(k||!map)return;const o=$('#ang'),t=matchMedia('(pointer:coarse)').matches;o.innerHTML=t?'拖曳羅盤可旋轉與俯仰，雙指也可以':'拖曳羅盤可旋轉與俯仰，按住滑鼠右鍵拖曳也可以';o.classList.add('on');const off=()=>{o.classList.remove('on');try{localStorage.setItem('kh-hint','1')}catch{}};setTimeout(off,7000);map.once('rotatestart',off)}

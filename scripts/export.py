@@ -7,7 +7,7 @@ from geo_common import T_ll2tm,T_tm2ll
 from tiles import ll2t
 from preloc import locate
 from units import G
-OUT,TR=pickle.load(open('/home/claude/work/out/built.pkl','rb')); C=pickle.load(open('/home/claude/work/out/coords.pkl','rb')); F=pickle.load(open('/home/claude/work/out/foot.pkl','rb'))
+OUT,TR=pickle.load(open('/home/claude/work/out/built.pkl','rb')); C=pickle.load(open('/home/claude/work/out/coords.pkl','rb')); F=pickle.load(open('/home/claude/work/out/foot3.pkl','rb')); import near as NR; DP,_v=pickle.load(open('/home/claude/work/out/doors.pkl','rb')); SZ=pickle.load(open('/home/claude/work/out/szone.pkl','rb'))
 D3=['左營區','鼓山區','三民區']; S='/home/claude/work/site/data/'
 U=5e-6
 def enc(pts):
@@ -17,6 +17,31 @@ def enc(pts):
         if o and a==px and b==py: continue
         o+=[a-px,b-py]; px,py=a,b
     return o
+def enc2(pts,U=1e-6):                      # 建物輪廓用 0.1 公尺精度
+    o=[];px=py=0
+    for x,y in pts:
+        a,b=round((x-120.2)/U),round((y-22.6)/U)
+        if o and a==px and b==py: continue
+        o+=[a-px,b-py]; px,py=a,b
+    return o
+def solid(g):                             # 有中庭者切成沒有洞的多邊形
+    g=max(getattr(g,'geoms',[g]),key=lambda k:k.area) if g.geom_type!='Polygon' else g
+    if not g.interiors: return [g]
+    c=Polygon(g.interiors[0]).centroid; x0,y0,x1,y1=g.bounds; o=[]
+    for b in(box(x0-1,y0-1,c.x,y1+1),box(c.x,y0-1,x1+1,y1+1)):
+        q=g.intersection(b)
+        for k in getattr(q,'geoms',[q]):
+            if k.geom_type=='Polygon' and k.area>6: o+=solid(k)
+    return o
+HD=collections.defaultdict(list)
+for k,v_ in DP.items(): HD[k[:3]].append(v_)
+dK=list(DP); dT=STRtree([Point(DP[k][0],DP[k][1]) for k in dK]); ORI=[]
+def origin(o,xy):                         # 計算起點：主要門牌；里鄰
+    if o['addr'].startswith('尚武路52巷'): return xy,collections.Counter()  # 官方門牌編在苓雅區，里鄰不明
+    if o['gi'] is not None:
+        fr=F.get(o['gi'],{}); b=next((b for b in G[o['gi']]['bases'] if o['addr'].startswith(f'{b[1]}{b[2]}') and tuple(b[:3]) in HD),None) or next((b for b in G[o['gi']]['bases'] if tuple(b[:3]) in HD),None)
+        if b: v_=HD[tuple(b[:3])]; return (v_[0][0],v_[0][1]),fr.get('vl') or collections.Counter({(v_[0][2],v_[0][3]):1})
+    q=Point(xy); c=sorted((int(i) for i in dT.query(q.buffer(160))),key=lambda i:dT.geometries[i].distance(q))[:9]; c=[i for i in c if dK[i][0]==o['d']]; return xy,collections.Counter((DP[dK[i]][2],DP[dK[i]][3]) for i in c[:5])
 def ring(g): return enc([T_tm2ll(x,y) for x,y in list(g.exterior.coords)[:-1]])
 def rings(g): return [ring(g)]+[enc([T_tm2ll(x,y) for x,y in list(h.coords)[:-1]]) for h in g.interiors]
 def dump(name,rows):
@@ -87,7 +112,7 @@ def summ(o):
     if o['f2']: r['f2']=o['f2']
     return r
 def detail(o):
-    d={'i':o['id'],'ly':o['ly'],'ln':o['lyn'],'dr':o['doors'],'U':o['U'],'fc':o['fac'],'fn':o['facn'],'pb':o['pub'],'pc':o['pubn'],'z':o['z'],'bd':o['bd'],'lic':o['lic'],'pu':o['pu'],'bs':o['bs'],'f1':o['f1'],'ob':o['obs'],'m':o['m'],'nb':o['nb'],**({'sh':7} if o['name']=='和野學' else {}),'pn':o['pn'],'px':o['px']}
+    d={'i':o['id'],'ly':o['ly'],'ln':o['lyn'],'dr':o['doors'],'U':o['U'],'fc':o['fac'],'fn':o['facn'],'pb':o['pub'],'pc':o['pubn'],'z':o['z'],'bd':o['bd'],'lic':o['lic'],'pu':o['pu'],'bs':o['bs'],'f1':o['f1'],'ob':o['obs'],'m':o['m'],'nb':o['nb'],**({'sh':7} if o['name']=='和野學' else {}),'pn':o['pn'],'px':o['px'],'n1':o.get('n1',0),'dn':o.get('dn',0)}
     return d
 rows=[]; feet=[]; shards=collections.defaultdict(list); nopos=[]
 for o in OUT:
@@ -99,9 +124,7 @@ for o in OUT:
         if o['gi'] is not None: lots={l for x in G[o['gi']]['recs'] for l in x['lots']}
         xy,h=locate(o['d'],lots,o['addr']); q=1
     if o['name']=='義大亞洲帝國大樓': xy=T_ll2tm(120.3062,22.6557)
-    if xy is None and o['addr'].startswith('尚武路'):
-        from preloc import SP
-        a=sorted(SP.get((o['d'],'尚武路'),[])); xy=a[len(a)//2] if a else None
+    if xy is None and o['addr'].startswith('尚武路52巷'): xy=(182191.,2503886.)  # 位在三民、苓雅交界，官方門牌編在苓雅區；取 OSM 巷道位置
     if xy is None or not Dm[o['d']].buffer(400).contains(Point(xy)): nopos.append((o['d'],o['name'] or o['addr'],xy)); xy=None
     zi=None
     if xy:
@@ -114,16 +137,30 @@ for o in OUT:
                 inn=zi[2].buffer(-13); inn=inn if not inn.is_empty else zi[2].buffer(-5)
                 if not inn.is_empty: n=nearest_points(inn,p)[0]; xy=(n.x,n.y)
         lon,lat=T_tm2ll(*xy); r['x'],r['y']=round(lon,6),round(lat,6); r['e']=q; d['ev']=env(lon,lat); d['nr']=near(*xy); d['zc']=N.index(zi[0])
-        parts=F[o['gi']]['poly'] if o['gi'] in F else [boxat(*xy,zi[2])]
-        fs=[]
-        for g in parts[:14]:
-            g=g.simplify(.9); g=max(getattr(g,'geoms',[g]),key=lambda k:k.area)
-            if g.geom_type=='Polygon' and g.area>25: fs.append(ring(g))
-        feet.append([o['id'],fs])
+        fp=F.get(o['gi'],{}).get('p') if o['gi'] is not None else None
+        parts=fp or [(1.,boxat(*xy,zi[2]))]
+        fs=[];hs=[]; aw=ax=ay=0
+        for sc,g in parts[:40]:
+            for k in solid(g):
+                k=k.simplify(.25); k=max(getattr(k,'geoms',[k]),key=lambda z:z.area)
+                if k.geom_type!='Polygon' or k.area<8: continue
+                fs.append(enc2([T_tm2ll(x,y) for x,y in list(k.exterior.coords)[:-1]])); hs.append(round(sc*100)); w_=k.area*(sc**2); aw+=w_; ax+=k.centroid.x*w_; ay+=k.centroid.y*w_
+        if fp:
+            xy=(ax/aw,ay/aw); lon,lat=T_tm2ll(*xy); r['x'],r['y']=round(lon,6),round(lat,6)
+            if F[o['gi']].get('est'): r['e']=2
+        feet.append([o['id'],fs]+([hs] if min(hs)<100 else [])); a_,vl_=origin(o,xy); ORI.append((o['id'],a_,o['d'],vl_))
     if o['nb']>1 and o['gi'] is not None:
         by=collections.defaultdict(set); [by[b[1]].add(b[2]) for b in G[o['gi']]['bases']]; r['q']=';'.join(f"{k}{','.join(map(str,sorted(x)))}" for k,x in by.items())[:260]
     rows.append(r); d['T']=TR[o['id']]; shards[int(o['id'],16)%64].append(d)
 print('no position',nopos)
+LF=NR.compute(ORI); pickle.dump(LF,open('/home/claude/work/out/lf.pkl','wb')); dd_={d['i']:d for v_ in shards.values() for d in v_}
+for r in rows:
+    l=LF.get(r['i'])
+    if not l: continue
+    dd_[r['i']]['lf']=l; r['w']=next((a[2] for a in l['L'] if a[0]=='r'),0); r['se']=[a[0] for a in l['sd']['e']]; r['sj']=[a[0] for a in l['sd']['j']]
+print('周邊設施',len(LF))
+nm_={(f[0],f[1]):i for i,f in enumerate(NR.F)}; fac=NR.faclist()
+json.dump({'f':fac,**{lv:[[[nm_[(lv,n)] for n in names],[rings(g) for g in gs]] for names,gs in SZ[lv]] for lv in 'ej'}},open(S+'p.json','w'),ensure_ascii=False,separators=(',',':')); print('p.json',os.path.getsize(S+'p.json')//1024,'KB')
 city=set()
 for k in range(3):
     for fn in (lambda o:v(o,k),lambda o:o['vr'][k],lambda o:o['vp'][k]):
@@ -140,9 +177,10 @@ for k,vv in shards.items():
     p=f'{S}t/{k:02d}.json'; open(p,'w').write('[\n'+',\n'.join(json.dumps(x,ensure_ascii=False,separators=(',',':')) for x in vv)+'\n]\n'); s=os.path.getsize(p); tot+=s; mx=max(mx,s)
 print('shards',len(shards),'total KB',tot//1024,'max KB',mx//1024)
 dump('z.json',[[N.index(z),D3.index(d) if d else 3]+rings(g.simplify(.5) if g.simplify(.5).geom_type=='Polygon' else g) for z,d,g in Z])
-B=pickle.load(open('/home/claude/work/out/bld.pkl','rb')); bb=[]
-for g in B:
-    g=g.simplify(1.3)
-    if g.geom_type=='Polygon' and g.area>60: bb.append(rings(g))
+B=pickle.load(open('/home/claude/work/out/bld.pkl','rb')); UX=[g for k,g in pickle.load(open('/home/claude/work/out/unitsX.pkl','rb')) if k!='line']; bb=[]
+BM=unary_union([g.buffer(.45,join_style=2) for g in UX]).buffer(-.3,join_style=2); BM=list(getattr(BM,'geoms',[BM])); bt=STRtree(BM); keep=[g for g in B if not any(BM[int(j)].intersection(g).area>.25*g.area for j in bt.query(g))]
+for g in BM+keep:
+    if g.geom_type=='Polygon': g=Polygon(g.exterior,[h for h in g.interiors if Polygon(h).area>60]).simplify(1.1)
+    if g.geom_type=='Polygon' and g.area>70: bb.append(rings(g))
 dump('b.json',bb)
 pickle.dump((rows,ck,MR,LR),open('/home/claude/work/out/exp.pkl','wb'))

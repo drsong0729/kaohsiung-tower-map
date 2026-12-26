@@ -11,21 +11,21 @@ const FAC=['泳池','健身房','圖書閱覽','交誼廳','會議或多功能�
 const FAR={住1:[40,80],住2:[50,150],住3:[50,240],住4:[50,300],住5:[60,420],商1:[40,240],商2:[50,300],商3:[60,490],商4:[60,630],商5:[70,840]};
 const KN='一二三四五',fullZ=z=>{const m=/^(住|商|特住|特商)(\d)$/.exec(z);if(!m)return{住:'住宅區',商:'商業區',特商:'特定商業專用區'}[z]||z;const k=KN[m[2]-1];return{住:`第${k}種住宅區`,商:`第${k}種商業區`,特住:`特定第${k}種住宅區`,特商:`第${k}種特定商業專用區`}[m[1]]};
 const BB={all:[120.262,22.622,120.35,22.704],0:[120.272,22.657,120.328,22.706],1:[120.264,22.618,120.306,22.668],2:[120.284,22.631,120.352,22.679]};
-const S={reg:'all',win:0,ty:'all',sort:'v',tab:'rank',mode:0,plan:false,off:false,pc:null,id:null,dw:0,show:30,ds:20};
-let G,C,K,ALL,F,Z,map,ED={},db=null,byId=new Map();
-const dec=a=>{let x=0,y=0,o=[];for(let i=0;i<a.length;i+=2){x+=a[i];y+=a[i+1];o.push([120.2+x*5e-6,22.6+y*5e-6])}return o};
+const S={reg:'all',win:0,ty:'all',sort:'v',tab:'rank',mode:0,plan:false,off:false,pc:null,id:null,dw:0,show:30,ds:20,sz:'',lv:'j',sc:null,sm:8,rt:null,fa:new Set(['r','t','f','m','s'])};
+let G,C,K,ALL,F,Z,P,map,ED={},db=null,byId=new Map(),PRT=0;
+const dec=(a,k=5e-6)=>{let x=0,y=0,o=[];for(let i=0;i<a.length;i+=2){x+=a[i];y+=a[i+1];o.push([120.2+x*k,22.6+y*k])}return o};
 const close=r=>(r.push(r[0]),r);
 
 /* 顏色 */
-const dark=()=>{const t=document.documentElement.dataset.theme;return t?t=='dark':matchMedia('(prefers-color-scheme:dark)').matches};
-const PAL=()=>dark()?{ground:'#0f1113',block:'#1c2023',edge:'#2a2f33',park:'#1d2a23',water:'#162733',bld:'#24292d',ink:'#e6e8e9',halo:'#0f1113',rail:'#7c858c',dist:'#f4cd3b',po:.5,
+const dark=()=>{if(PRT)return false;const t=document.documentElement.dataset.theme;return t?t=='dark':matchMedia('(prefers-color-scheme:dark)').matches};
+const PAL=()=>dark()?{ground:'#0f1113',block:'#1c2023',edge:'#2a2f33',park:'#1d2a23',water:'#162733',bld:'#24292d',ink:'#e6e8e9',halo:'#0f1113',rail:'#7c858c',dist:'#f4cd3b',po:.5,rt:'#9cc5f7',fwy:'#4d8a6b',
   T:[78,85,91],L:[62,68,73],D:[38,42,46],E:[112,121,128],F:[88,150,226],X:[156,197,247],Sh:[8,9,11],Gd:[28,32,35]}
- :{ground:'#e6e7e4',block:'#f7f7f5',edge:'#dcdddA',park:'#dfe8db',water:'#d3e3ea',bld:'#ecece9',ink:'#000',halo:'#fff',rail:'#8b9095',dist:'#e3b91d',po:.82,
+ :{ground:'#e6e7e4',block:'#f7f7f5',edge:'#dcdddA',park:'#dfe8db',water:'#d3e3ea',bld:'#ecece9',ink:'#000',halo:'#fff',rail:'#8b9095',dist:'#e3b91d',po:.82,rt:'#114f9c',fwy:'#8fbfa5',
   T:[255,255,255],L:[238,239,237],D:[190,194,196],E:[150,155,158],F:[64,140,226],X:[17,79,156],Sh:[206,209,208],Gd:[247,247,245]};
 
 /* 補間 */
 const U={yr:1973,md:0,vt:1,foc:0,pl:0,rg:1},tk={},io=p=>p<.5?2*p*p:1-(-2*p+2)**2/2,eo=p=>1-(1-p)**3;
-function to(k,v,ms,e=eo){if(RM)ms=0;const a=U[k],t0=performance.now(),id=tk[k]={};return new Promise(r=>{const f=t=>{if(tk[k]!==id)return r(0);const p=ms?clamp((t-t0)/ms,0,1):1;U[k]=a+(v-a)*e(p);map&&map.triggerRepaint();p<1?requestAnimationFrame(f):r(1)};f(t0)})}
+function to(k,v,ms,e=eo){if(RM||INST)ms=0;const a=U[k],t0=performance.now(),id=tk[k]={};return new Promise(r=>{const f=t=>{if(tk[k]!==id)return r(0);const p=ms?clamp((t-t0)/ms,0,1):1;U[k]=a+(v-a)*e(p);map&&map.triggerRepaint();p<1?requestAnimationFrame(f):r(1)};f(t0)})}
 
 /* 載入 */
 const SZ=__SIZES__;
@@ -66,11 +66,11 @@ const TW={id:'tower',type:'custom',renderingMode:'3d',r0:-1,r1:-1,
  onAdd(m,gl){if(!(gl instanceof WebGL2RenderingContext)){this.bad=1;return}this.gl=gl;const sh=(t,s)=>{const x=gl.createShader(t);gl.shaderSource(x,s);gl.compileShader(x);if(!gl.getShaderParameter(x,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(x));return x};
   const p=this.p=gl.createProgram();gl.attachShader(p,sh(gl.VERTEX_SHADER,VS));gl.attachShader(p,sh(gl.FRAGMENT_SHADER,FS));gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(p));
   this.u={};for(const k of'M T yr md vt ex wd sel rg rr ld ps cT cL cD cE cF cX cS cG foc fl lt'.split(' '))this.u[k]=gl.getUniformLocation(p,k);
-  const v=[],e=[];for(const o of C){if(!o.L)continue;for(const r of o.fp){let q=r.map(([a,b])=>{const t=loc(a,b);return[t[0]-o.L[0],t[1]-o.L[1]]}),s=0;const n=q.length;for(let i=0;i<n;i++){const b=q[(i+1)%n];s+=q[i][0]*b[1]-b[0]*q[i][1]}if(s<0)q.reverse();
+  const v=[],e=[];for(const o of C){if(!o.L)continue;for(let ri=0;ri<o.fp.length;ri++){const r=o.fp[ri],sc=o.fh?o.fh[ri]/100:1;let q=r.map(([a,b])=>{const t=loc(a,b);return[t[0]-o.L[0],t[1]-o.L[1]]}),s=0;const n=q.length;for(let i=0;i<n;i++){const b=q[(i+1)%n];s+=q[i][0]*b[1]-b[0]*q[i][1]}if(s<0)q.reverse();
     for(let i=0;i<n;i++){const A=q[i],B=q[(i+1)%n],Y=q[(i+n-1)%n],dx=B[0]-A[0],dy=B[1]-A[1],l=Math.hypot(dx,dy)||1,nx=dy/l,ny=-dx/l,w=(P,u)=>v.push(P[0],P[1],u,o.ix,nx,ny);
-     w(A,0);w(B,0);w(B,1);w(A,0);w(B,1);w(A,1);e.push(A[0],A[1],1,o.ix,0,0,B[0],B[1],1,o.ix,0,0);
-     const px=A[0]-Y[0],py=A[1]-Y[1],pl=Math.hypot(px,py)||1;if(Math.abs(px*dy-py*dx)/(pl*l)>.6)e.push(A[0],A[1],0,o.ix,0,0,A[0],A[1],1,o.ix,0,0)}
-    for(const i of ears(q))v.push(q[i][0],q[i][1],1,o.ix,0,0)}}
+     w(A,0);w(B,0);w(B,sc);w(A,0);w(B,sc);w(A,sc);e.push(A[0],A[1],sc,o.ix,0,0,B[0],B[1],sc,o.ix,0,0);
+     const px=A[0]-Y[0],py=A[1]-Y[1],pl=Math.hypot(px,py)||1;if(Math.abs(px*dy-py*dx)/(pl*l)>.6)e.push(A[0],A[1],0,o.ix,0,0,A[0],A[1],sc,o.ix,0,0)}
+    for(const i of ears(q))v.push(q[i][0],q[i][1],sc,o.ix,0,0)}}
   const mk=d=>{const a=gl.createVertexArray(),b=gl.createBuffer();gl.bindVertexArray(a);gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(d),gl.STATIC_DRAW);gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,4,gl.FLOAT,false,24,0);gl.enableVertexAttribArray(1);gl.vertexAttribPointer(1,2,gl.FLOAT,false,24,16);gl.bindVertexArray(null);return{a,n:d.length/6}};
   this.s=mk(v);this.e=mk(e);this.tx=gl.createTexture();this.dirty=1},
  put(gl){gl.bindTexture(gl.TEXTURE_2D,this.tx);for(const k of[gl.UNPACK_FLIP_Y_WEBGL,gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL])gl.pixelStorei(k,false);gl.pixelStorei(gl.UNPACK_ALIGNMENT,4);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA32F,512,TX.length/2048,0,gl.RGBA,gl.FLOAT,TX);for(const k of[gl.TEXTURE_MIN_FILTER,gl.TEXTURE_MAG_FILTER])gl.texParameteri(gl.TEXTURE_2D,k,gl.NEAREST);for(const k of[gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D,k,gl.CLAMP_TO_EDGE);this.dirty=0},
@@ -89,7 +89,13 @@ const hgt=o=>(o.f||14)*3.3+1.5;
 function texInit(){TX=new Float32Array(2048*3*Math.ceil(C.length/512));for(const o of C){const c=4*(o.ix%512),r=2048*3*(o.ix/512|0),yr=o.s?2026.2+(o.ix%50)/70:o.t?(o.t/100|0)+(o.t%100-1)/12:1985;TX.set([yr,hgt(o),2,2],r+c);TX.set([0,0,o.s,o.d],r+2048+c);TX.set([...(o.L||[0,-9e5]),0,0],r+4096+c)}}
 const vol=(o,w=S.win)=>S.ty=='r'?o.r[w]:S.ty=='p'?o.p[w]:o.r[w]+o.p[w];
 function texVol(){const inR=o=>S.reg=='all'||o.d===S.reg,top=Math.max(1,...C.filter(inR).map(o=>vol(o))),mxv=U.vt;for(const o of C){const c=4*(o.ix%512),r=2048*3*(o.ix/512|0),v=inR(o)?vol(o):0,i=r+c,j=r+2048+c;TX[i+2]+=(TX[i+3]-TX[i+2])*mxv;TX[i+3]=v?6+v/top*300:1.5;TX[j]+=(TX[j+1]-TX[j])*mxv;TX[j+1]=v?.18+.82*(v/top)**.6:0}U.vt=0;TW.dirty=1;to('vt',1,900)}
-function pick(x,y,rad){const M=TW.M;if(!M)return null;const cv=map.getCanvas(),W=cv.clientWidth,H=cv.clientHeight,mpp=156543.03*Math.cos(.3955)/2**(map.getZoom()+1);let b=null;
- const pr=(a,c,z)=>{const w=M[3]*a+M[7]*c+M[11]*z+M[15];return w>0?[(1+(M[0]*a+M[4]*c+M[8]*z+M[12])/w)*W/2,(1-(M[1]*a+M[5]*c+M[9]*z+M[13])/w)*H/2]:null};
- for(const o of C){if(!o.L||(TW.r1>=0&&o.d!==TW.r1))continue;const i=2048*3*(o.ix/512|0)+4*(o.ix%512),h=(S.mode?TX[i+3]:TX[i+1])*TW.ex,p=pr(o.L[0],o.L[1],0);if(!p||p[0]<-60||p[0]>W+60||p[1]<-60||p[1]>H+400)continue;const q=pr(o.L[0],o.L[1],h);if(!q)continue;
-  const dx=q[0]-p[0],dy=q[1]-p[1],t=clamp(((x-p[0])*dx+(y-p[1])*dy)/(dx*dx+dy*dy||1),0,1),d=Math.max(0,Math.hypot(x-p[0]-dx*t,y-p[1]-dy*t)-Math.max(3,o.rw*TW.wd/mpp*.8));if(d<=rad&&(!b||d<b.d-.5||(Math.abs(d-b.d)<=.5&&p[1]>b.y)))b={d,y:p[1],o,q}}return b}
+function pick(x,y,rad){const M=TW.M;if(!M)return null;const cv=map.getCanvas(),W=cv.clientWidth,H=cv.clientHeight,mpp=156543.03*Math.cos(.3955)/2**(map.getZoom()+1),wd=TW.wd;let hit=null,nr=null;
+ const pr=(a,c,z)=>{const w=M[3]*a+M[7]*c+M[11]*z+M[15];return w>0?[(1+(M[0]*a+M[4]*c+M[8]*z+M[12])/w)*W/2,(1-(M[1]*a+M[5]*c+M[9]*z+M[13])/w)*H/2,w]:null};
+ const seg=(p,q)=>{const dx=q[0]-p[0],dy=q[1]-p[1],t=clamp(((x-p[0])*dx+(y-p[1])*dy)/(dx*dx+dy*dy||1),0,1);return Math.hypot(x-p[0]-dx*t,y-p[1]-dy*t)};
+ const inn=a=>{let c=false;for(let i=0,j=a.length-1;i<a.length;j=i++){const p=a[i],q=a[j];if((p[1]>y)!=(q[1]>y)&&x<(q[0]-p[0])*(y-p[1])/(q[1]-p[1])+p[0])c=!c}return c};
+ for(const o of C){if(!o.L||(TW.r1>=0&&o.d!==TW.r1))continue;const ti=2048*3*(o.ix/512|0)+4*(o.ix%512),h=(S.mode?TX[ti+3]:TX[ti+1])*TW.ex;
+  for(const g of o.rg){const cx=o.L[0]+(g.c[0]-o.L[0])*wd,cy=o.L[1]+(g.c[1]-o.L[1])*wd,p=pr(cx,cy,0);if(!p||p[0]<-200||p[0]>W+200||p[1]<-200||p[1]>H+600)continue;const q=pr(cx,cy,h*g.s);if(!q)continue;const R=g.r*wd/mpp*1.7+4;if(seg(p,q)>R+rad)continue;
+   const B=[],T=[];let ok=1;for(const v of g.p){const a=o.L[0]+(v[0]-o.L[0])*wd,b=o.L[1]+(v[1]-o.L[1])*wd,m=pr(a,b,0),n=pr(a,b,h*g.s);if(!m||!n){ok=0;break}B.push(m);T.push(n)}if(!ok)continue;
+   let w=inn(T)?T.reduce((s,t)=>s+t[2],0)/T.length:1e9;for(let i=0,j=T.length-1;i<T.length;j=i++)if(inn([B[j],B[i],T[i],T[j]]))w=Math.min(w,(B[i][2]+B[j][2])/2);
+   if(w<1e9){if(!hit||w<hit.w)hit={w,o,q}}else if(!hit){let d=1e9;for(let i=0,j=T.length-1;i<T.length;j=i++)d=Math.min(d,seg(B[i],T[i]),seg(T[j],T[i]),seg(B[j],B[i]));if(d<=rad&&(!nr||d<nr.d))nr={d,o,q}}}}
+ return hit||nr}
