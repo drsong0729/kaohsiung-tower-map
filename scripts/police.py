@@ -12,7 +12,7 @@ def ok(n):
     m=BAD.search(n)
     if m and not(m[0] in('華廈','大樓','大廈') and len(n)>3): return False
     return True
-rows=list(csv.DictReader(open('/mnt/user-data/uploads/d18e8989-33753bd9-725f-4292-9bd0-ef769f302e2b.csv',encoding='utf-8-sig')))
+rows=list(csv.DictReader(open('/home/claude/work/raw/shelter/city.csv',encoding='utf-8-sig')))
 own=collections.defaultdict(list)
 for i,g in enumerate(G):
     for b in g['bases']: own[(b[0],b[1],b[2])].append(i)

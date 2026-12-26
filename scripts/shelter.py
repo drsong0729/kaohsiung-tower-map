@@ -1,7 +1,7 @@
 import csv,re,collections,sys,pickle,math,statistics as st
 sys.path.insert(0,'/home/claude/work/scripts')
 src=open('/home/claude/work/scripts/group.py',encoding='utf-8').read(); i=src.index('FW='); j=src.index('def roc'); exec(src[i:j])
-F=['/mnt/user-data/uploads/e569a1c7-8343630d-1584-47b4-8b9e-eaf66755bc20_1.csv','/mnt/user-data/uploads/42db8676-089dd229-2085-4e39-b5a8-7b33bb2544a6.csv','/mnt/user-data/uploads/1e140b12-27bbaf84-8668-408e-826f-bbeb3154438d.csv']
+F=['/home/claude/work/raw/shelter/gushan.csv','/home/claude/work/raw/shelter/zuoying.csv','/home/claude/work/raw/shelter/sanmin.csv']
 AC={'64000020':'鼓山區','64000030':'左營區','64000050':'三民區'}
 def load():
     out=[]
